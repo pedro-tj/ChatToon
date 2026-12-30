@@ -63,6 +63,15 @@ async def _doctor() -> int:
              " · not saved between lives" if m.enabled else ""))
     print("✔ spontaneous lines on" if sp.enabled else "· spontaneous lines off")
     engine.tts.shutdown()
+    # The frozen Windows app died importing QtWebEngineQuick while doctor
+    # passed, because doctor never touched the GUI. Import it here so the
+    # build smoke test covers the DLLs the real launch needs.
+    try:
+        from PySide6.QtWebEngineQuick import QtWebEngineQuick  # noqa: F401
+        print("✔ QtWebEngineQuick import ok")
+    except Exception as exc:  # noqa: BLE001 - report, do not crash doctor
+        ok = False
+        print(f"✘ QtWebEngineQuick import failed: {exc}")
     _doctor_streams(settings)
     return 0 if ok and report["player"] else 1
 

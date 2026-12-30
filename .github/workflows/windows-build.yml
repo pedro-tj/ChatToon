@@ -46,6 +46,7 @@ jobs:
           $out = Get-Content doctor.txt -Raw
           Write-Host $out
           if ($out -notmatch "Piper") { throw "Piper voice not detected by doctor" }
+          if ($out -notmatch "QtWebEngineQuick import ok") { throw "QtWebEngineQuick failed to import in frozen app" }
 
       - name: Zip the folder build
         shell: pwsh

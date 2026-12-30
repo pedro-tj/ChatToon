@@ -62,7 +62,7 @@ a = Analysis(
         "PySide6.QtGraphs", "PySide6.QtGraphsWidgets", "PySide6.QtHelp",
         "PySide6.QtLocation", "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets",
         "PySide6.QtNfc", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
-        "PySide6.QtPositioning", "PySide6.QtPrintSupport", "PySide6.QtQuick3D",
+        "PySide6.QtPrintSupport", "PySide6.QtQuick3D",
         "PySide6.QtQuick3DAssetImport", "PySide6.QtQuick3DAssetUtils",
         "PySide6.QtQuick3DEffects", "PySide6.QtQuick3DHelpers",
         "PySide6.QtQuick3DHelpersImpl", "PySide6.QtQuick3DIblBaker",
@@ -73,7 +73,7 @@ a = Analysis(
         "PySide6.QtRemoteObjects", "PySide6.QtScxml", "PySide6.QtSensors",
         "PySide6.QtSerialBus", "PySide6.QtSerialPort", "PySide6.QtSpatialAudio",
         "PySide6.QtSql", "PySide6.QtStateMachine", "PySide6.QtTest",
-        "PySide6.QtTextToSpeech", "PySide6.QtWebChannel", "PySide6.QtWebSockets",
+        "PySide6.QtTextToSpeech", "PySide6.QtWebSockets",
         "PySide6.QtWebView",
     ],
     noarchive=False,
@@ -82,10 +82,10 @@ a = Analysis(
 # Drop what ChatToon never loads (unused Qt modules above, devtools resources,
 # translations other than English/Portuguese) so the download stays sane.
 _UNUSED_QT = ("3D", "Bluetooth", "Charts", "DataVisualization", "Graphs", "Help",
-              "Location", "Multimedia", "Nfc", "Pdf", "Positioning", "PrintSupport",
+              "Location", "Multimedia", "Nfc", "Pdf", "PrintSupport",
               "Quick3D", "RemoteObjects", "Scxml", "Sensors", "SerialBus",
               "SerialPort", "SpatialAudio", "Sql", "StateMachine", "Test",
-              "TextToSpeech", "WebChannel", "WebSockets", "WebView", "OpenGLWidgets")
+              "TextToSpeech", "WebSockets", "WebView", "OpenGLWidgets")
 
 
 def _keep(dest: str) -> bool:
