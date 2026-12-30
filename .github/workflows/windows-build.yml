@@ -41,7 +41,9 @@ jobs:
       - name: "Smoke test (doctor: voice must be found)"
         shell: pwsh
         run: |
-          $out = & .\dist\ChatToon\ChatToon.exe doctor 2>&1 | Out-String
+          $env:CHATTOON_DOCTOR_OUT = "doctor.txt"
+          Start-Process -Wait -FilePath .\dist\ChatToon\ChatToon.exe -ArgumentList doctor
+          $out = Get-Content doctor.txt -Raw
           Write-Host $out
           if ($out -notmatch "Piper") { throw "Piper voice not detected by doctor" }
 

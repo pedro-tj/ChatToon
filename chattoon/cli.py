@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import pathlib
 import sys
 
 from . import __version__
@@ -132,7 +133,20 @@ def main(argv: list[str] | None = None) -> int:
 
     install_log_redaction()  # tokens never reach a log line, even with --verbose
     if args.command == "doctor":
-        return asyncio.run(_doctor())
+        # Windowed Windows builds have no stdout; CHATTOON_DOCTOR_OUT lets the
+        # report land in a file (used by the Windows build smoke test).
+        import contextlib
+        import io
+        import os
+
+        out_path = os.environ.get("CHATTOON_DOCTOR_OUT")
+        if not out_path:
+            return asyncio.run(_doctor())
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = asyncio.run(_doctor())
+        pathlib.Path(out_path).write_text(buf.getvalue(), encoding="utf-8")
+        return code
     if args.command == "ask":
         return asyncio.run(_ask(args.text, args.character))
     if args.command == "extras":
