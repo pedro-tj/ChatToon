@@ -72,6 +72,14 @@ async def _doctor() -> int:
     except Exception as exc:  # noqa: BLE001 - report, do not crash doctor
         ok = False
         print(f"✘ QtWebEngineQuick import failed: {exc}")
+    try:
+        import importlib
+        for _name in ("youtube", "twitch", "tiktok", "kick", "meta", "x", "rumble", "odysee"):
+            importlib.import_module(f"chattoon.core.streams.{_name}")
+        print("✔ stream connectors import ok")
+    except Exception as exc:  # noqa: BLE001
+        ok = False
+        print(f"✘ stream connectors import failed: {exc}")
     _doctor_streams(settings)
     return 0 if ok and report["player"] else 1
 

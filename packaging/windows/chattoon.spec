@@ -11,7 +11,7 @@
 import os
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 ROOT = Path(SPECPATH).resolve().parents[1]
 VOICES = ROOT / "build" / "voices" / "piper"
@@ -37,6 +37,10 @@ hiddenimports = [
     "PySide6.QtWebEngineQuick",  # imported lazily in gui/app.py
     "piper_tts",
     "onnxruntime",
+    # Platform connectors are imported by name at runtime
+    # (chattoon.core.streams.<platform>); without this the frozen app
+    # reported "No module named 'chattoon.core.streams.youtube'" on Windows.
+    *collect_submodules("chattoon"),
 ]
 
 a = Analysis(

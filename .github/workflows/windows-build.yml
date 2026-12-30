@@ -47,6 +47,7 @@ jobs:
           Write-Host $out
           if ($out -notmatch "Piper") { throw "Piper voice not detected by doctor" }
           if ($out -notmatch "QtWebEngineQuick import ok") { throw "QtWebEngineQuick failed to import in frozen app" }
+          if ($out -notmatch "stream connectors import ok") { throw "Stream connectors failed to import in frozen app" }
 
       - name: Zip the folder build
         shell: pwsh
