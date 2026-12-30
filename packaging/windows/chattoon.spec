@@ -49,45 +49,14 @@ a = Analysis(
         "tkinter",
         # Linux-only optional keyring; Windows falls back to the private file.
         "gi",
-        # Qt modules ChatToon never imports (the PySide6 hook would collect
-        # them all: hundreds of MB the streamer would download for nothing).
-        "PySide6.Qt3DAnimation", "PySide6.Qt3DCore", "PySide6.Qt3DExtras",
-        "PySide6.Qt3DInput", "PySide6.Qt3DLogic", "PySide6.Qt3DQuick",
-        "PySide6.Qt3DQuickAnimation", "PySide6.Qt3DQuickExtras",
-        "PySide6.Qt3DQuickInput", "PySide6.Qt3DQuickLogic",
-        "PySide6.Qt3DQuickRender", "PySide6.Qt3DQuickScene2D",
-        "PySide6.Qt3DQuickScene3D", "PySide6.Qt3DRender",
-        "PySide6.QtBluetooth", "PySide6.QtCharts", "PySide6.QtChartsQml",
-        "PySide6.QtDataVisualization", "PySide6.QtDataVisualizationQml",
-        "PySide6.QtGraphs", "PySide6.QtGraphsWidgets", "PySide6.QtHelp",
-        "PySide6.QtLocation", "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets",
-        "PySide6.QtNfc", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
-        "PySide6.QtPrintSupport", "PySide6.QtQuick3D",
-        "PySide6.QtQuick3DAssetImport", "PySide6.QtQuick3DAssetUtils",
-        "PySide6.QtQuick3DEffects", "PySide6.QtQuick3DHelpers",
-        "PySide6.QtQuick3DHelpersImpl", "PySide6.QtQuick3DIblBaker",
-        "PySide6.QtQuick3DParticleEffects", "PySide6.QtQuick3DParticles",
-        "PySide6.QtQuick3DPhysics", "PySide6.QtQuick3DPhysicsHelpers",
-        "PySide6.QtQuick3DRuntimeRender", "PySide6.QtQuick3DSpatialAudio",
-        "PySide6.QtQuick3DUtils", "PySide6.QtQuick3DXr",
-        "PySide6.QtRemoteObjects", "PySide6.QtScxml", "PySide6.QtSensors",
-        "PySide6.QtSerialBus", "PySide6.QtSerialPort", "PySide6.QtSpatialAudio",
-        "PySide6.QtSql", "PySide6.QtStateMachine", "PySide6.QtTest",
-        "PySide6.QtTextToSpeech", "PySide6.QtWebSockets",
-        "PySide6.QtWebView",
     ],
     noarchive=False,
 )
 # The PySide6 hook collects every Qt library, QML module and translation.
-# Drop what ChatToon never loads (unused Qt modules above, devtools resources,
-# translations other than English/Portuguese) so the download stays sane.
-_UNUSED_QT = ("3D", "Bluetooth", "Charts", "DataVisualization", "Graphs", "Help",
-              "Location", "Multimedia", "Nfc", "Pdf", "PrintSupport",
-              "Quick3D", "RemoteObjects", "Scxml", "Sensors", "SerialBus",
-              "SerialPort", "SpatialAudio", "Sql", "StateMachine", "Test",
-              "TextToSpeech", "WebSockets", "WebView", "OpenGLWidgets")
-
-
+# Keep all Qt modules: QtWebEngineCore.dll chain-depends on several that
+# ChatToon never imports directly (WebChannel, Positioning, Pdf...), and
+# trimming them made the frozen app die on real Windows with DLL load
+# failures. Only drop devtools resources and non-en/pt translations.
 def _keep(dest: str) -> bool:
     path = dest.replace("\\", "/")
     if "qtwebengine_devtools_resources" in path:
@@ -95,11 +64,6 @@ def _keep(dest: str) -> bool:
     if "/translations/" in path:
         name = path.rsplit("/", 1)[-1]
         return "_en" in name or "_pt" in name
-    base = path.rsplit("/", 1)[-1]
-    for module in _UNUSED_QT:
-        if base.startswith((f"libQt6{module}", f"Qt6{module}", f"Qt{module}.")) \
-                or f"/qml/Qt{module}/" in path or f"/qml/Qt{module}." in path:
-            return False
     return True
 
 
