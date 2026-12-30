@@ -249,7 +249,7 @@ Page {
         Repeater {
             model: [
                 { label: qsTr("Ollama"), ok: backend.services.ollama.ok, text: backend.services.ollama.ok ? backend.services.ollama.version : Privacy.text(backend.services.ollama.error || "") },
-                { label: qsTr("TTS BigLinux"), ok: backend.services.tts.ok, text: backend.services.tts.ok ? qsTr("%n voice(s)", "", (backend.services.tts.voices || []).length) : Privacy.text(backend.services.tts.error || "") },
+                { label: backend.services.tts.provider === "piper" ? qsTr("Piper voice") : qsTr("TTS BigLinux"), ok: backend.services.tts.ok, text: backend.services.tts.ok ? qsTr("%n voice(s)", "", (backend.services.tts.voices || []).length) : Privacy.text(backend.services.tts.error || "") },
                 { label: qsTr("Audio player"), ok: backend.services.player, text: backend.services.player ? qsTr("found") : qsTr("missing") },
                 { label: qsTr("3D preview (QtWebEngine)"), ok: webEngineAvailable, text: webEngineAvailable ? qsTr("available") : qsTr("missing") },
                 { label: qsTr("Login storage"), ok: backend.accounts.store ? backend.accounts.encrypted : undefined,

@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,6 +76,9 @@ def os_release(path: Path = Path("/etc/os-release")) -> dict[str, str]:
 
 def distro(path: Path = Path("/etc/os-release")) -> dict:
     """Which family the system belongs to and whether ChatToon can install packages on it."""
+    if sys.platform == "win32":
+        return {"id": "windows", "name": "Windows", "family": "windows",
+                "pacman": False, "pkexec": False, "store": ""}
     info = os_release(path)
     ids = {info.get("ID", "").lower(), *info.get("ID_LIKE", "").lower().split()}
     family = ("arch" if ids & {"arch", "manjaro", "biglinux", "endeavouros", "cachyos", "garuda"}

@@ -1,4 +1,7 @@
-"""Persistent settings (XDG), per-character settings and stream profiles."""
+"""Persistent settings, per-character settings and stream profiles.
+
+Folders follow each system: XDG on Linux, %APPDATA% / %LOCALAPPDATA% on Windows.
+The XDG variables are honoured everywhere when set (tests rely on that)."""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ import os
 import re
 import secrets
 import shutil
+import sys
 import types
 import typing
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
@@ -31,19 +35,33 @@ def normalize_text_display(value, show_bubble: bool = True) -> str:
     return "bubble" if show_bubble else "none"
 
 
+WINDOWS = sys.platform == "win32"
+
+
 def _xdg(var: str, fallback: str) -> Path:
     return Path(os.environ.get(var) or Path.home() / fallback) / APP_ID
 
 
+def _windows_dir(env: str, fallback: str) -> Path:
+    base = os.environ.get(env) or str(Path.home() / "AppData" / fallback)
+    return Path(base) / "ChatToon"
+
+
 def config_dir() -> Path:
+    if WINDOWS and not os.environ.get("XDG_CONFIG_HOME"):
+        return _windows_dir("APPDATA", "Roaming")
     return _xdg("XDG_CONFIG_HOME", ".config")
 
 
 def data_dir() -> Path:
+    if WINDOWS and not os.environ.get("XDG_DATA_HOME"):
+        return _windows_dir("LOCALAPPDATA", "Local")
     return _xdg("XDG_DATA_HOME", ".local/share")
 
 
 def cache_dir() -> Path:
+    if WINDOWS and not os.environ.get("XDG_CACHE_HOME"):
+        return _windows_dir("LOCALAPPDATA", "Local") / "Cache"
     return _xdg("XDG_CACHE_HOME", ".cache")
 
 

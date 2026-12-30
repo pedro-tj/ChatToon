@@ -100,7 +100,11 @@ class ChatToonEngine:
     ):
         self.settings = settings
         self.bus = bus or EventBus()
-        self.tts = tts or BigLinuxTTS()
+        if tts is None:
+            from .piper_tts import make_tts
+
+            tts = make_tts()
+        self.tts = tts
         self.player = player or AudioPlayer()
         self.ollama = ollama or OllamaClient(settings.ai.host, settings.ai.timeout)
         self.chat_factory = chat_factory
@@ -247,13 +251,17 @@ class ChatToonEngine:
                 states = await asyncio.to_thread(tts_manager.states, self.tts, self.settings.ai.reply_language)
                 if not states["installed"]:
                     raise TTSError(states["error"])
+            elif hasattr(self.tts, "states"):  # Piper (Windows): one bundled engine
+                states = {"engines": self.tts.states(self.settings.ai.reply_language)}
             else:
                 states = {}
             voices = await asyncio.to_thread(self.tts.voices)
             report["tts"] = {"ok": True, "voices": [v.to_dict() for v in voices],
+                             "provider": getattr(self.tts, "provider", "biglinux"),
                              "engines": sorted({v.backend for v in voices}), "states": states.get("engines", {})}
         except TTSError as e:
-            report["tts"] = {"ok": False, "error": str(e), "voices": [], "engines": [], "states": {}}
+            report["tts"] = {"ok": False, "error": str(e), "voices": [], "engines": [], "states": {},
+                             "provider": getattr(self.tts, "provider", "biglinux")}
         self.bus.emit("services", report)
         return report
 

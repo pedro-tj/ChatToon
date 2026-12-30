@@ -72,9 +72,12 @@ class CharacterWindow(QObject):
         platform = self._platform()
         kwin = self._bridge_ready()
         x11 = platform == "x11"
-        return {"platform": platform, "kwin": kwin, "transparent": platform in ("wayland", "x11"),
-                "keepAbove": kwin or x11, "position": kwin or x11, "skipTaskbar": kwin or x11,
-                "clickThrough": platform in ("wayland", "x11"), "move": platform in ("wayland", "x11"),
+        windows = platform == "windows"  # Qt flags cover transparency/topmost/tool window there
+        return {"platform": platform, "kwin": kwin, "transparent": platform in ("wayland", "x11") or windows,
+                "keepAbove": kwin or x11 or windows, "position": kwin or x11 or windows,
+                "skipTaskbar": kwin or x11 or windows,
+                "clickThrough": platform in ("wayland", "x11") or windows,
+                "move": platform in ("wayland", "x11") or windows,
                 # X11 shows _NET_WM_ICON; Wayland compositors with xdg-toplevel-icon (KWin 6.1+)
                 # show it too, others keep the application icon
                 "dynamicIcon": x11 or (platform == "wayland" and kwin)}

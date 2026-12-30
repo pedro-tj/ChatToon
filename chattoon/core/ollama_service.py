@@ -11,7 +11,9 @@ from __future__ import annotations
 import asyncio
 import os
 import signal
+import sys
 import time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import network, system
@@ -19,6 +21,13 @@ from .config import cache_dir
 from .ollama import OllamaClient, OllamaError
 
 PACKAGE = "ollama"
+WINDOWS = sys.platform == "win32"
+# The only place ChatToon ever downloads Ollama from (docs/SECURITY.md). The
+# address redirects to Ollama's own GitHub release; both hosts are checked.
+INSTALLER_URL = "https://ollama.com/download/OllamaSetup.exe"
+DOWNLOAD_PAGE = "https://ollama.com/download"
+_INSTALLER_HOSTS = {"ollama.com", "github.com", "objects.githubusercontent.com",
+                    "release-assets.githubusercontent.com"}
 ACCELERATION = ("ollama-vulkan", "ollama-cuda", "ollama-rocm")  # add-ons of the "ollama" package (Arch)
 UNIT = "ollama.service"
 # 11435: the Ollama bundled with Alpaca (Flatpak). Other instances explain "my models are missing".
@@ -53,7 +62,12 @@ class OllamaService:
 
     def facts(self) -> dict:
         r = self.runner
-        binary = system.which("ollama") or ""
+        binary = system.which("ollama") or (windows_binary() if WINDOWS else "")
+        if WINDOWS:
+            empty = {"name": UNIT, "exists": False, "active": "inactive", "enabled": ""}
+            return {"binary": binary, "package": "", "acceleration": [],
+                    "unit": dict(empty, scope="system"), "userUnit": dict(empty, scope="user"),
+                    "installed": bool(binary), "platform": "windows"}
         package = system.installed_version(PACKAGE, r) if system.which("pacman") or r is not system.run else ""
         accel = [p for p in ACCELERATION if system.installed_version(p, r)]
         unit = system.unit_state(UNIT, False, r)
@@ -63,6 +77,10 @@ class OllamaService:
 
     def install_plan(self, gpu_vendor: str) -> dict:
         """The packages that would be installed, with real sizes from the repositories."""
+        if WINDOWS:
+            return {"windows": True, "pacman": False, "pkexec": False, "base": {}, "acceleration": [],
+                    "recommended": "", "gpu": gpu_vendor, "installerUrl": INSTALLER_URL,
+                    "downloadPage": DOWNLOAD_PAGE}
         from .hardware import acceleration_package
 
         base = system.package_info(PACKAGE, self.runner)
@@ -81,7 +99,8 @@ class OllamaService:
 
     async def status(self, host: str) -> dict:
         local = await asyncio.to_thread(is_local, host, self.runner)
-        info: dict = {"host": host, "local": local, "api": False, "version": "", "error": "", "busy": self._busy}
+        info: dict = {"host": host, "local": local, "api": False, "version": "", "error": "", "busy": self._busy,
+                      "platform": "windows" if WINDOWS else "linux"}
         async with OllamaClient(host, 5) as client:
             try:
                 info["version"] = await client.version()
@@ -172,7 +191,10 @@ class OllamaService:
             facts = await asyncio.to_thread(self.facts)
             if not facts["installed"]:
                 return {"ok": False, "code": "not-installed"}
-            if facts["unit"]["exists"]:
+            if WINDOWS:
+                await self._spawn(host, facts["binary"])
+                how = "chattoon"
+            elif facts["unit"]["exists"]:
                 result = await system.unit_action(UNIT, "start")
                 if not result.ok:
                     return {"ok": False, "code": self._failure(result), "detail": result.err.strip()[-300:]}
@@ -204,9 +226,11 @@ class OllamaService:
         log_dir.mkdir(parents=True, exist_ok=True)
         fd = os.open(log_dir / "ollama-serve.log", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
+            group = ({"creationflags": 0x00000200} if WINDOWS  # CREATE_NEW_PROCESS_GROUP
+                     else {"start_new_session": True})
             self._proc = await asyncio.create_subprocess_exec(
                 binary or "ollama", "serve", stdin=asyncio.subprocess.DEVNULL, stdout=fd, stderr=fd, env=env,
-                start_new_session=True)
+                **group)
         finally:
             os.close(fd)
 
@@ -261,14 +285,45 @@ class OllamaService:
         finally:
             self._busy = ""
 
+    async def download_installer(self, on_progress=None, opener=None) -> dict:
+        """Download the official Windows installer and open it (Windows only).
+
+        ``on_progress(done, total)`` reports bytes; ``opener(path)`` launches the
+        installer (injectable for tests). Only INSTALLER_URL is ever fetched, and
+        the final host after redirects must still be Ollama's own."""
+        if not WINDOWS and opener is None:
+            return {"ok": False, "code": "not-windows"}
+        if self._busy:
+            return {"ok": False, "code": "busy"}
+        self._busy = "install"
+        try:
+            target = cache_dir() / "OllamaSetup.exe"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            result = await download_file(INSTALLER_URL, target, on_progress)
+            if not result["ok"]:
+                return result
+            try:
+                (opener or _open_installer)(target)
+            except OSError as e:
+                return {"ok": False, "code": "launch-failed", "detail": str(e)[:200],
+                        "path": str(target)}
+            return {"ok": True, "path": str(target), "bytes": result["bytes"]}
+        finally:
+            self._busy = ""
+
     async def stop_own(self) -> None:
         """Stop the `ollama serve` ChatToon started (on request and when ChatToon closes)."""
         proc, self._proc = self._proc, None
         if proc is None or proc.returncode is not None:
             return
-        for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 2)):
+        for sig, wait in ((signal.SIGTERM, 5), (getattr(signal, "SIGKILL", signal.SIGTERM), 2)):
             try:
-                os.killpg(proc.pid, sig)
+                if hasattr(os, "killpg"):
+                    os.killpg(proc.pid, sig)
+                elif sig == signal.SIGTERM:
+                    proc.terminate()
+                else:
+                    proc.kill()
             except (ProcessLookupError, PermissionError):
                 return
             try:
@@ -276,3 +331,61 @@ class OllamaService:
                 return
             except asyncio.TimeoutError:
                 continue
+
+
+def windows_binary() -> str:
+    """Ollama's per-user Windows install location (not always on PATH yet)."""
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    candidate = Path(base) / "Programs" / "Ollama" / "ollama.exe"
+    return str(candidate) if candidate.is_file() else ""
+
+
+def official_installer_url(url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.scheme == "https" and (parts.hostname or "") in _INSTALLER_HOSTS
+
+
+def _open_installer(path: Path) -> None:
+    os.startfile(str(path))  # noqa: S606 - fixed official installer, Windows only
+
+
+async def download_file(url: str, target: Path, on_progress=None, session=None) -> dict:
+    """Stream ``url`` to ``target`` (via a .part file), checking the final host.
+
+    Returns {"ok", "code", "bytes"}; codes: network | unofficial | invalid | disk."""
+    import aiohttp
+
+    if not official_installer_url(url):
+        return {"ok": False, "code": "unofficial", "bytes": 0}
+    part = target.with_suffix(".part")
+    own = session is None
+    session = session or aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None, sock_read=60))
+    done = 0
+    try:
+        async with session.get(url) as response:
+            if not official_installer_url(str(response.url)):
+                return {"ok": False, "code": "unofficial", "bytes": 0}
+            if response.status != 200:
+                return {"ok": False, "code": "network", "bytes": 0, "detail": f"HTTP {response.status}"}
+            total = int(response.headers.get("Content-Length") or 0)
+            with open(part, "wb") as f:
+                async for chunk in response.content.iter_chunked(256 * 1024):
+                    f.write(chunk)
+                    done += len(chunk)
+                    if on_progress:
+                        on_progress(done, total)
+    except (aiohttp.ClientError, TimeoutError) as e:
+        part.unlink(missing_ok=True)
+        return {"ok": False, "code": "network", "bytes": done, "detail": str(e)[:200]}
+    except OSError as e:
+        part.unlink(missing_ok=True)
+        return {"ok": False, "code": "disk", "bytes": done, "detail": str(e)[:200]}
+    finally:
+        if own:
+            await session.close()
+    head = part.read_bytes()[:2] if part.exists() else b""
+    if done < 1_000_000 or head != b"MZ":  # a real Windows program, not an error page
+        part.unlink(missing_ok=True)
+        return {"ok": False, "code": "invalid", "bytes": done}
+    part.replace(target)
+    return {"ok": True, "code": "", "bytes": done}

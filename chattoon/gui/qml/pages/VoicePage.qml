@@ -119,7 +119,7 @@ Page {
     Section {
         title: qsTr("Engines")
         iconName: "volume"
-        description: tts.ok === true ? qsTr("%n voice(s) available", "", (tts.voices || []).length) + " · " + qsTr("Speech comes from TTS BigLinux.")
+        description: tts.ok === true ? qsTr("%n voice(s) available", "", (tts.voices || []).length) + " · " + (tts.provider === "piper" ? qsTr("Speech comes from Piper, included with ChatToon.") : qsTr("Speech comes from TTS BigLinux."))
                    : tts.ok === false ? (tts.error || "") : qsTr("Checking…")
         actions: AppButton { compact: true; variant: "ghost"; iconName: "refresh"; text: qsTr("Check again"); onClicked: backend.refreshServices() }
         EngineCards { activeBackend: page.activeVoice ? page.activeVoice.backend : "" }

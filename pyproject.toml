@@ -14,6 +14,9 @@ dependencies = ["PySide6>=6.6", "aiohttp>=3.9"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+# Windows voice (Piper, offline): the .exe bundles this plus a pt_BR voice.
+# On Linux the voice comes from TTS BigLinux instead.
+windows = ["piper-tts>=1.3; sys_platform == 'win32'"]
 # Kick official webhooks: RSA signature check
 kick-webhook = ["cryptography>=41"]
 # Logins in the system keyring (Secret Service); without it a private 0600 file is used

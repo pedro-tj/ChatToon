@@ -158,7 +158,7 @@ Popup {
                 ColumnLayout {
                     spacing: 12
                     RowLayout {
-                        Text { Layout.fillWidth: true; text: qsTr("The voice: TTS BigLinux"); color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold }
+                        Text { Layout.fillWidth: true; text: wizard.svc.tts.provider === "piper" ? qsTr("The voice: Piper") : qsTr("The voice: TTS BigLinux"); color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold }
                         StateChip { text: wizard.voiceReady ? qsTr("Ready — %n voice(s)", "", (wizard.svc.tts.voices || []).length) : qsTr("Not ready yet")
                                     tone: wizard.voiceReady ? "ok" : "warn" }
                     }

@@ -35,6 +35,9 @@ ColumnLayout {
              : state_ === "error" || (state_ === "remote" && !st.api) ? "error" : "warn"
     }
     function managerText() {
+        if (root.st.platform === "windows")
+            return root.st.manager === "chattoon" ? qsTr("Started by ChatToon — it stops when ChatToon closes")
+                 : root.state_ === "running" ? qsTr("Running in the background (Ollama app for Windows)") : ""
         return ({ system: qsTr("System service (ollama.service) — models in /var/lib/ollama"),
                   user: qsTr("Your user's service — models in your home folder"),
                   chattoon: qsTr("Started by ChatToon — it stops when ChatToon closes"),
@@ -55,7 +58,7 @@ ColumnLayout {
 
     Connections {
         target: root.center
-        function onPlanChanged() { if (root.wantInstall && root.plan.base) { root.wantInstall = false; installDialog.open() } }
+        function onPlanChanged() { if (root.wantInstall && (root.plan.base || root.plan.windows)) { root.wantInstall = false; installDialog.open() } }
     }
 
     RowLayout {
@@ -111,7 +114,7 @@ ColumnLayout {
             onClicked: root.center.restart()
         }
         AppButton {
-            visible: root.state_ === "not_installed" && !root.compact
+            visible: root.state_ === "not_installed" && !root.compact && root.st.platform !== "windows"
             variant: "ghost"; iconName: "external"; text: qsTr("Open in the software centre")
             onClicked: root.center.openStore("ollama")
         }
@@ -164,11 +167,13 @@ ColumnLayout {
         ProgressGlow { Layout.fillWidth: true; implicitHeight: 6; value: root.inst.progress > 0 ? root.inst.progress : -1 }
         Text {
             Layout.fillWidth: true
-            text: root.inst.line || qsTr("Waiting for the administrator password…")
+            text: root.inst.line || (root.st.platform === "windows" ? qsTr("Downloading from ollama.com…")
+                                                                     : qsTr("Waiting for the administrator password…"))
             color: Theme.textFaint; font.family: Theme.mono; font.pixelSize: 11; elide: Text.ElideMiddle
         }
         Text {
             Layout.fillWidth: true
+            visible: root.st.platform !== "windows"
             text: qsTr("Once the password is confirmed, the installation finishes on its own (it cannot be cancelled halfway).")
             color: Theme.textFaint; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
@@ -183,7 +188,7 @@ ColumnLayout {
             id: errCol
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
             spacing: 4
-            Text { Layout.fillWidth: true; text: root.installError((root.inst.result || {}).code || ""); color: Theme.danger; font.pixelSize: 13; wrapMode: Text.WordWrap }
+            Text { Layout.fillWidth: true; text: (root.inst.result || {}).message || root.installError((root.inst.result || {}).code || ""); color: Theme.danger; font.pixelSize: 13; wrapMode: Text.WordWrap }
             Text {
                 Layout.fillWidth: true
                 visible: text !== ""
@@ -217,7 +222,13 @@ ColumnLayout {
             Text { text: qsTr("Install Ollama"); color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
             Text {
                 Layout.fillWidth: true
-                visible: !root.plan.pacman
+                visible: root.plan.windows === true
+                wrapMode: Text.WordWrap; color: Theme.textMuted; font.pixelSize: 13
+                text: qsTr("ChatToon downloads the official Ollama installer from ollama.com and opens it for you. Finish the installer (no administrator password needed), and ChatToon will notice when Ollama is running. Then download a model here.")
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: !root.plan.pacman && root.plan.windows !== true
                 wrapMode: Text.WordWrap; color: Theme.warning; font.pixelSize: 13
                 text: qsTr("Automatic installation works on BigLinux, Manjaro and Arch. On %1, install Ollama from your software centre or from ollama.com, then press “Check again”.")
                       .arg((root.plan.distro || {}).name || qsTr("this system"))
@@ -267,8 +278,14 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
                 AppButton { text: qsTr("Cancel"); onClicked: installDialog.close() }
                 AppButton {
+                    variant: "ghost"; iconName: "external"; text: qsTr("Open ollama.com")
+                    visible: !root.plan.pacman && root.plan.windows !== true
+                    onClicked: { installDialog.close(); root.center.openOllamaDownload() }
+                }
+                AppButton {
                     variant: "primary"; iconName: "download"; text: qsTr("Install")
-                    visible: root.plan.pacman === true && root.plan.pkexec === true && (root.plan.base || {}).available === true
+                    visible: root.plan.windows === true
+                             || (root.plan.pacman === true && root.plan.pkexec === true && (root.plan.base || {}).available === true)
                     onClicked: {
                         installDialog.close()
                         root.center.installOllama(installDialog.accel ? ["ollama", installDialog.accel] : ["ollama"])

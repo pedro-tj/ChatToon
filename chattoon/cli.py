@@ -16,7 +16,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     sub = p.add_subparsers(dest="command")
     sub.add_parser("gui", help="open the desktop app (default)")
-    sub.add_parser("doctor", help="check Ollama, TTS BigLinux, audio and streaming platforms")
+    sub.add_parser("doctor", help="check Ollama, the voice, audio and streaming platforms")
     extras = sub.add_parser("extras", help="optional components (installed in a private folder)")
     extras.add_argument("action", choices=["install", "status"])
     extras.add_argument("name", choices=["tiktok", "dictation"])
@@ -44,15 +44,16 @@ async def _doctor() -> int:
     t = report["tts"]
     if t.get("ok"):
         pt = [v["name"] for v in t["voices"] if v["language"].lower().startswith("pt")]
-        print(f"✔ TTS BigLinux — {len(t['voices'])} voices ({len(pt)} in Portuguese)")
+        provider = "Piper" if t.get("provider") == "piper" else "TTS BigLinux"
+        print(f"✔ {provider} — {len(t['voices'])} voices ({len(pt)} in Portuguese)")
         names = {"rhvoice": "RHVoice", "espeak-ng": "espeak-ng", "piper": "Piper", "kokoro": "Kokoro"}
         for engine_id, label in names.items():
             count = sum(v["backend"] == engine_id for v in t["voices"])
             print(f"  ✔ {label}: {count} voice(s)" if count else f"  · {label}: not installed")
     else:
         ok = False
-        print(f"✘ TTS BigLinux: {t.get('error')}")
-    print("✔ audio player found" if report["player"] else "✘ no audio player (install pipewire or alsa-utils)")
+        print(f"✘ Voice: {t.get('error')}")
+    print("✔ audio player found" if report["player"] else "✘ no audio player found")
     m, sp = settings.memory, settings.spontaneous
     print(("✔ conversation memory on" if m.enabled else "· conversation memory off")
           + (f" · saved between lives for {m.retention_days or '∞'} day(s)" if m.enabled and m.persist else

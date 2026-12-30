@@ -28,6 +28,8 @@ def venv_dir() -> Path:
 
 
 def site_packages() -> Path:
+    if sys.platform == "win32":
+        return venv_dir() / "Lib" / "site-packages"
     v = sys.version_info
     return venv_dir() / "lib" / f"python{v.major}.{v.minor}" / "site-packages"
 
@@ -46,7 +48,8 @@ def install_commands(name: str) -> list[list[str]]:
     venv = venv_dir()
     return [
         [sys.executable, "-m", "venv", "--system-site-packages", str(venv)],
-        [str(venv / "bin" / "python"), "-m", "pip", "install", "--upgrade", *PACKAGES[name]],
+        [str(venv / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")),
+         "-m", "pip", "install", "--upgrade", *PACKAGES[name]],
     ]
 
 

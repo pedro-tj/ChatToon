@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import sys
 import time
 
 import aiohttp
@@ -12,7 +13,7 @@ from PySide6.QtGui import QDesktopServices
 
 from ..core import hardware, system
 from ..core.ollama import SUGGESTED, OllamaClient, OllamaError, registry_size, valid_model_name
-from ..core.ollama_service import OllamaService
+from ..core.ollama_service import DOWNLOAD_PAGE, OllamaService
 from .controller import Controller
 
 _IDLE_PULL = {"model": "", "state": "idle", "status": "", "progress": -1.0, "completed": 0, "total": 0,
@@ -88,6 +89,9 @@ class OllamaCenter(Controller):
     def installOllama(self, packages) -> None:  # noqa: N802
         if self._install.get("running"):
             return
+        if sys.platform == "win32":
+            self._install_windows()
+            return
         names = [str(p) for p in (packages or [])]
         self._install = {"running": True, "line": "", "progress": 0.0, "result": {}, "packages": names}
         self.installChanged.emit()
@@ -104,6 +108,59 @@ class OllamaCenter(Controller):
             status = await self.service.status(self.settings.ai.host)
             self._set("_status", status, self.serviceChanged)
         self.submit(run())
+
+    def _install_windows(self) -> None:
+        """Download the official Ollama installer, open it, then watch for the API.
+
+        The installer itself is interactive; ChatToon only fetches it from
+        ollama.com, launches it and notices when Ollama starts answering."""
+        self._install = {"running": True, "line": "", "progress": 0.0, "result": {}, "packages": ["Ollama"]}
+        self.installChanged.emit()
+        last = {"at": 0.0}
+
+        def progress(done: int, total: int) -> None:
+            now = time.monotonic()
+            if now - last["at"] < 0.25 and done < total:
+                return
+            last["at"] = now
+            mb = done / 1_000_000
+            line = (self.tr("Downloading Ollama from ollama.com — %1 of %2 MB")
+                    .replace("%1", f"{mb:.0f}").replace("%2", f"{total / 1_000_000:.0f}")
+                    if total else self.tr("Downloading Ollama from ollama.com — %1 MB").replace("%1", f"{mb:.0f}"))
+            self._set("_install", dict(self._install, line=line,
+                                       progress=done / total if total else -1.0), self.installChanged)
+
+        async def run() -> None:
+            result = await self.service.download_installer(progress)
+            if not result.get("ok"):
+                codes = {"network": self.tr("The download failed. Check your internet connection."),
+                         "unofficial": self.tr("The download was refused: it did not come from ollama.com."),
+                         "invalid": self.tr("The downloaded file was not the Ollama installer."),
+                         "disk": self.tr("The installer could not be saved. Check free disk space."),
+                         "launch-failed": self.tr("The installer was downloaded but could not be opened.")}
+                self._set("_install", {"running": False, "line": "", "progress": 0.0, "packages": ["Ollama"],
+                                       "result": {"ok": False, "code": result.get("code", "failed"),
+                                                  "message": codes.get(result.get("code", ""), ""),
+                                                  "detail": result.get("detail", "")}}, self.installChanged)
+                return
+            self._set("_install", {"running": False, "line": "", "progress": 1.0, "packages": ["Ollama"],
+                                   "result": {"ok": True}}, self.installChanged)
+            self.toast(self.tr("Finish the Ollama installer, then ChatToon will notice it"), "success")
+            for _ in range(120):  # up to ~10 minutes while the person installs
+                await asyncio.sleep(5)
+                status = await self.service.status(self.settings.ai.host)
+                if status.get("api"):
+                    self._set("_status", status, self.serviceChanged)
+                    await self.engine.check_services()
+                    self.toast(self.tr("Ollama is running — now download a model"), "success")
+                    return
+            self._set("_status", await self.service.status(self.settings.ai.host), self.serviceChanged)
+        self.submit(run())
+
+    @Slot()
+    def openOllamaDownload(self) -> None:  # noqa: N802
+        """Official download page (systems where ChatToon cannot install Ollama itself)."""
+        QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE))
 
     def _action(self, coro_fn, success: str) -> None:
         self._status = dict(self._status, busy="action")

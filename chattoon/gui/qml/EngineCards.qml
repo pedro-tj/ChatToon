@@ -65,7 +65,7 @@ ColumnLayout {
     // TTS BigLinux itself is missing
     Rectangle {
         Layout.fillWidth: true
-        visible: root.tts.ok === false
+        visible: root.tts.ok === false && root.tts.provider !== "piper"
         implicitHeight: missCol.implicitHeight + 24
         radius: Theme.radiusSmall
         color: Theme.tint(Theme.warning, 0.1)
@@ -90,7 +90,7 @@ ColumnLayout {
         columnSpacing: 10
         rowSpacing: 10
         Repeater {
-            model: ["piper", "kokoro", "rhvoice", "espeak-ng"]
+            model: root.tts.provider === "piper" ? ["piper"] : ["piper", "kokoro", "rhvoice", "espeak-ng"]
             Rectangle {
                 id: card
                 required property string modelData

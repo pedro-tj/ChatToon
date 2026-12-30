@@ -129,10 +129,15 @@ class Utterance:
 class BigLinuxTTS:
     """Adapter around the installed TTS BigLinux package."""
 
+    provider = "biglinux"
+
     def __init__(self, workdir: Path | None = None):
         self.workdir = Path(workdir or tempfile.mkdtemp(prefix="chattoon-tts-"))
         self.workdir.mkdir(parents=True, exist_ok=True)
-        os.chmod(self.workdir, 0o700)
+        try:
+            os.chmod(self.workdir, 0o700)
+        except OSError:
+            pass  # Windows: the temp folder is already private to the user
         self._lock = threading.Lock()  # the native engine is not re-entrant
         self._voices: list[Voice] | None = None
         self._modules = None
@@ -441,7 +446,7 @@ class BigLinuxTTS:
             try:
                 proc = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=cwd,
-                                        start_new_session=True)
+                                        **_own_group())
             except OSError as e:
                 raise TTSError(f"Could not start {os.path.basename(cmd[0])}: {e.strerror or e}", "failed",
                                os.path.basename(cmd[0])) from e
@@ -492,13 +497,23 @@ def _engine_error(stderr: bytes) -> str:
     return " ".join(useful[-3:])[-300:]
 
 
+def _own_group() -> dict:
+    """Popen kwargs putting the child in its own group, so cancel() can kill helpers too."""
+    if sys.platform == "win32":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
 def _kill(proc: subprocess.Popen) -> None:
     """Terminate an engine and its process group, and reap it (no zombies)."""
     if proc.poll() is not None:
         return
-    for sig, wait in ((signal.SIGTERM, 1.0), (signal.SIGKILL, 2.0)):
+    for sig, wait in ((signal.SIGTERM, 1.0), (getattr(signal, "SIGKILL", signal.SIGTERM), 2.0)):
         try:
-            os.killpg(proc.pid, sig)
+            if hasattr(os, "killpg"):
+                os.killpg(proc.pid, sig)
+            else:
+                proc.send_signal(sig)
         except (ProcessLookupError, PermissionError, OSError):
             try:
                 proc.send_signal(sig)
@@ -521,7 +536,10 @@ def _join_wavs(parts: list[Path], dst: Path) -> None:
         for part in parts:
             with wave.open(str(part), "rb") as w:
                 out.writeframes(w.readframes(w.getnframes()))
-    os.chmod(tmp, 0o600)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
     tmp.replace(dst)
 
 
@@ -629,7 +647,10 @@ def to_pcm16(src: Path, dst: Path | None = None, gain: float = 1.0) -> Path:
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm)
-    os.chmod(tmp, 0o600)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
     tmp.replace(dst)
     return dst
 
@@ -660,14 +681,28 @@ def analyse_wav(path: Path, fps: int = ENVELOPE_FPS) -> tuple[float, list[float]
 
 
 class AudioPlayer:
-    """Plays one WAV at a time on the desktop (PipeWire/PulseAudio/ALSA)."""
+    """Plays one WAV at a time on the desktop.
+
+    Linux: PipeWire/PulseAudio/ALSA command. Windows: winsound (built into
+    Python), asynchronous, stopped by playing silence."""
 
     CANDIDATES = (["pw-play"], ["paplay"], ["aplay", "-q"])
 
     def __init__(self):
         self._proc: subprocess.Popen | None = None
         self._lock = threading.Lock()
-        self.command = next((c for c in self.CANDIDATES if shutil.which(c[0])), None)
+        self._winsound = None
+        self._until = 0.0  # monotonic time the Windows playback should end
+        if sys.platform == "win32":
+            try:
+                import winsound
+
+                self._winsound = winsound
+            except ImportError:
+                self._winsound = None
+            self.command = ["winsound"] if self._winsound else None
+        else:
+            self.command = next((c for c in self.CANDIDATES if shutil.which(c[0])), None)
 
     @property
     def available(self) -> bool:
@@ -679,11 +714,25 @@ class AudioPlayer:
             raise TTSError("No audio player found (pipewire, pulseaudio-utils or alsa-utils)", "no-player")
         with self._lock:
             self._stop_locked()
-            self._proc = subprocess.Popen([*self.command, str(path)], stdout=subprocess.DEVNULL,
-                                          stderr=subprocess.DEVNULL)
+            if self._winsound is not None:
+                duration, _ = analyse_wav(path)
+                self._until = time.monotonic() + duration
+                self._winsound.PlaySound(str(path), self._winsound.SND_FILENAME | self._winsound.SND_ASYNC)
+            else:
+                self._proc = subprocess.Popen([*self.command, str(path)], stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.DEVNULL)
 
     def wait(self, timeout: float | None = None) -> bool:
         """Block until playback ends. True if it finished on its own."""
+        if self._winsound is not None:
+            remaining = self._until - time.monotonic()
+            if remaining <= 0:
+                return True
+            if timeout is not None and remaining > timeout:
+                time.sleep(timeout)
+                return False
+            time.sleep(remaining)
+            return True
         proc = self._proc
         if proc is None:
             return True
@@ -694,6 +743,8 @@ class AudioPlayer:
 
     @property
     def playing(self) -> bool:
+        if self._winsound is not None:
+            return time.monotonic() < self._until
         return self._proc is not None and self._proc.poll() is None
 
     def stop(self) -> None:
@@ -701,6 +752,9 @@ class AudioPlayer:
             self._stop_locked()
 
     def _stop_locked(self) -> None:
+        if self._winsound is not None:
+            self._winsound.PlaySound(None, self._winsound.SND_PURGE)
+            self._until = 0.0
         if self._proc and self._proc.poll() is None:
             self._proc.terminate()
             try:
