@@ -1,0 +1,56 @@
+name: Windows build
+
+# Builds ChatToon.exe (folder build, zipped) on a Windows runner.
+# Run it by hand from the Actions tab, or push a version tag (v*).
+# The result is the "ChatToon-windows" artifact of the run: download, unzip,
+# open ChatToon.exe. Nothing is published automatically.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ChatToon and the build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[windows]" pyinstaller
+
+      - name: Download the bundled Piper voice (checksum pinned)
+        run: python packaging/windows/fetch_voice.py
+
+      - name: Generate the icon from the SVG
+        run: python packaging/windows/make_icon.py
+
+      - name: Build ChatToon.exe
+        run: pyinstaller packaging/windows/chattoon.spec --noconfirm
+
+      - name: "Smoke test (doctor: voice must be found)"
+        shell: pwsh
+        run: |
+          $out = & .\dist\ChatToon\ChatToon.exe doctor 2>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch "Piper") { throw "Piper voice not detected by doctor" }
+
+      - name: Zip the folder build
+        shell: pwsh
+        run: Compress-Archive -Path dist\ChatToon -DestinationPath ChatToon-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatToon-windows
+          path: ChatToon-windows.zip
+          if-no-files-found: error

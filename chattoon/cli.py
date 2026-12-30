@@ -47,6 +47,8 @@ async def _doctor() -> int:
         provider = "Piper" if t.get("provider") == "piper" else "TTS BigLinux"
         print(f"✔ {provider} — {len(t['voices'])} voices ({len(pt)} in Portuguese)")
         names = {"rhvoice": "RHVoice", "espeak-ng": "espeak-ng", "piper": "Piper", "kokoro": "Kokoro"}
+        if t.get("provider") == "piper":
+            names = {"piper": "Piper"}
         for engine_id, label in names.items():
             count = sum(v["backend"] == engine_id for v in t["voices"])
             print(f"  ✔ {label}: {count} voice(s)" if count else f"  · {label}: not installed")
