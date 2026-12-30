@@ -2066,6 +2066,10 @@
       <translation>A voz: TTS BigLinux</translation>
     </message>
     <message>
+      <source>The voice: Piper</source>
+      <translation>A voz: Piper</translation>
+    </message>
+    <message>
       <source>Pick an engine that is ready, or install one. Without a voice the character still answers in its speech bubble.</source>
       <translation>Escolha um mecanismo pronto, ou instale um. Sem voz o personagem ainda responde no balão de fala.</translation>
     </message>
@@ -3162,6 +3166,42 @@
       <translation>Ollama instalado</translation>
     </message>
     <message>
+      <source>Downloading Ollama from ollama.com — %1 of %2 MB</source>
+      <translation>Baixando o Ollama do ollama.com — %1 de %2 MB</translation>
+    </message>
+    <message>
+      <source>Downloading Ollama from ollama.com — %1 MB</source>
+      <translation>Baixando o Ollama do ollama.com — %1 MB</translation>
+    </message>
+    <message>
+      <source>The download failed. Check your internet connection.</source>
+      <translation>O download falhou. Confira sua conexão com a internet.</translation>
+    </message>
+    <message>
+      <source>The download was refused: it did not come from ollama.com.</source>
+      <translation>O download foi recusado: não veio do ollama.com.</translation>
+    </message>
+    <message>
+      <source>The downloaded file was not the Ollama installer.</source>
+      <translation>O arquivo baixado não era o instalador do Ollama.</translation>
+    </message>
+    <message>
+      <source>The installer could not be saved. Check free disk space.</source>
+      <translation>Não foi possível salvar o instalador. Confira o espaço livre em disco.</translation>
+    </message>
+    <message>
+      <source>The installer was downloaded but could not be opened.</source>
+      <translation>O instalador foi baixado, mas não pôde ser aberto.</translation>
+    </message>
+    <message>
+      <source>Finish the Ollama installer, then ChatToon will notice it</source>
+      <translation>Conclua o instalador do Ollama e o ChatToon vai perceber</translation>
+    </message>
+    <message>
+      <source>Ollama is running — now download a model</source>
+      <translation>O Ollama está rodando — agora baixe um modelo</translation>
+    </message>
+    <message>
       <source>The administrator password was not confirmed.</source>
       <translation>A senha de administrador não foi confirmada.</translation>
     </message>
@@ -3289,6 +3329,10 @@
       <translation>Iniciado pelo ChatToon — para quando o ChatToon fecha</translation>
     </message>
     <message>
+      <source>Running in the background (Ollama app for Windows)</source>
+      <translation>Rodando em segundo plano (app do Ollama para Windows)</translation>
+    </message>
+    <message>
       <source>Opened by another program (Alpaca, a terminal, Docker…)</source>
       <translation>Aberto por outro programa (Alpaca, um terminal, Docker…)</translation>
     </message>
@@ -3384,6 +3428,10 @@
       <translation>Instalando %1…</translation>
     </message>
     <message>
+      <source>Downloading from ollama.com…</source>
+      <translation>Baixando do ollama.com…</translation>
+    </message>
+    <message>
       <source>Waiting for the administrator password…</source>
       <translation>Aguardando a senha de administrador…</translation>
     </message>
@@ -3394,6 +3442,10 @@
     <message>
       <source>Tip: after installing, Ollama only runs when started. Turn on “Start Ollama with the computer” to never think about it again.</source>
       <translation>Dica: depois de instalado, o Ollama só roda quando é iniciado. Ligue “Iniciar o Ollama com o computador” e esqueça disso.</translation>
+    </message>
+    <message>
+      <source>ChatToon downloads the official Ollama installer from ollama.com and opens it for you. Finish the installer (no administrator password needed), and ChatToon will notice when Ollama is running. Then download a model here.</source>
+      <translation>O ChatToon baixa o instalador oficial do Ollama do ollama.com e abre ele para você. Conclua o instalador (não precisa de senha de administrador) e o ChatToon percebe quando o Ollama estiver rodando. Depois baixe um modelo aqui.</translation>
     </message>
     <message>
       <source>Automatic installation works on BigLinux, Manjaro and Arch. On %1, install Ollama from your software centre or from ollama.com, then press “Check again”.</source>
@@ -3434,6 +3486,10 @@
     <message>
       <source>Cancel</source>
       <translation>Cancelar</translation>
+    </message>
+    <message>
+      <source>Open ollama.com</source>
+      <translation>Abrir o ollama.com</translation>
     </message>
     <message>
       <source>Install</source>
@@ -4620,6 +4676,10 @@
     <message>
       <source>Only this part goes back to the default values.</source>
       <translation>Só esta parte volta aos valores padrão.</translation>
+    </message>
+    <message>
+      <source>Piper voice</source>
+      <translation>Voz Piper</translation>
     </message>
     <message>
       <source>Login storage</source>
@@ -5899,6 +5959,10 @@
     <message>
       <source>Speech comes from TTS BigLinux.</source>
       <translation>A fala vem do TTS BigLinux.</translation>
+    </message>
+    <message>
+      <source>Speech comes from Piper, included with ChatToon.</source>
+      <translation>A fala vem do Piper, incluído no ChatToon.</translation>
     </message>
     <message>
       <source>Message reading</source>

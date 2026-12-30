@@ -1521,6 +1521,27 @@ PT_BR.update({
 })
 
 
+# Windows: Piper voice and the Ollama installer button
+PT_BR.update({
+    "The voice: Piper": "A voz: Piper",
+    "Piper voice": "Voz Piper",
+    "Speech comes from Piper, included with ChatToon.": "A fala vem do Piper, incluído no ChatToon.",
+    "Running in the background (Ollama app for Windows)": "Rodando em segundo plano (app do Ollama para Windows)",
+    "Open ollama.com": "Abrir o ollama.com",
+    "Downloading from ollama.com…": "Baixando do ollama.com…",
+    "ChatToon downloads the official Ollama installer from ollama.com and opens it for you. Finish the installer (no administrator password needed), and ChatToon will notice when Ollama is running. Then download a model here.":
+        "O ChatToon baixa o instalador oficial do Ollama do ollama.com e abre ele para você. Conclua o instalador (não precisa de senha de administrador) e o ChatToon percebe quando o Ollama estiver rodando. Depois baixe um modelo aqui.",
+    "Downloading Ollama from ollama.com — %1 of %2 MB": "Baixando o Ollama do ollama.com — %1 de %2 MB",
+    "Downloading Ollama from ollama.com — %1 MB": "Baixando o Ollama do ollama.com — %1 MB",
+    "The download failed. Check your internet connection.": "O download falhou. Confira sua conexão com a internet.",
+    "The download was refused: it did not come from ollama.com.": "O download foi recusado: não veio do ollama.com.",
+    "The downloaded file was not the Ollama installer.": "O arquivo baixado não era o instalador do Ollama.",
+    "The installer could not be saved. Check free disk space.": "Não foi possível salvar o instalador. Confira o espaço livre em disco.",
+    "The installer was downloaded but could not be opened.": "O instalador foi baixado, mas não pôde ser aberto.",
+    "Finish the Ollama installer, then ChatToon will notice it": "Conclua o instalador do Ollama e o ChatToon vai perceber",
+    "Ollama is running — now download a model": "O Ollama está rodando — agora baixe um modelo",
+})
+
 # One word for the character everywhere: older strings said "avatar", the newer ones
 # "personagem" (as on the Characters page). Masculine in both, so articles still agree.
 def _consistent(text: str) -> str:
