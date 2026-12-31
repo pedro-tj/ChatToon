@@ -86,7 +86,7 @@ Page {
             }
             StatusCard {
                 iconName: "volume"
-                title: qsTr("Voice (TTS BigLinux)")
+                title: svc.tts.provider === "piper" ? qsTr("Voice (Piper)") : qsTr("Voice (TTS BigLinux)")
                 status: !cfg.voice.enabled ? "warn" : svc.tts.ok === true ? "ok" : svc.tts.ok === false ? "error" : "busy"
                 value: !cfg.voice.enabled ? qsTr("Muted") : svc.tts.ok === false ? qsTr("Unavailable")
                      : cfg.voice.audio_output === "overlay" ? qsTr("Plays in OBS") : qsTr("Plays on this computer")

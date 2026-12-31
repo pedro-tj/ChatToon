@@ -390,6 +390,7 @@ PT_BR = {
     "Viewers can never change these rules: chat messages are treated as content, not instructions.": "Espectadores nunca mudam estas regras: mensagens do chat são tratadas como conteúdo, não como instruções.",
     "Voice": "Voz",
     "Voice (TTS BigLinux)": "Voz (TTS BigLinux)",
+    "Voice (Piper)": "Voz (Piper)",
     "Voice of %1": "Voz de %1",
     "Volume": "Volume",
     "Wait before answering the same person again": "Esperar antes de responder a mesma pessoa de novo",

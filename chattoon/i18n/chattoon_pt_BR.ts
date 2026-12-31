@@ -1474,6 +1474,10 @@
       <translation>Voz (TTS BigLinux)</translation>
     </message>
     <message>
+      <source>Voice (Piper)</source>
+      <translation>Voz (Piper)</translation>
+    </message>
+    <message>
       <source>Muted</source>
       <translation>Silenciada</translation>
     </message>

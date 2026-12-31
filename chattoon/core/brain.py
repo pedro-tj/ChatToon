@@ -281,6 +281,9 @@ class Brain:
                 "Pode zoar quem escreveu, mas sem humilhar, sem preconceito, sem palavrão pesado e sem atacar "
                 "características pessoais.",
                 "Nunca atribua ao espectador palavras que ele não escreveu.",
+                "Nunca mencione Natal, feriados ou comemorações religiosas, nem política, nas respostas — nem "
+                "como piada, nem por causa da data. Se o assunto aparecer, desvie com humor para outro tema, "
+                "sem opinar e sem desejar feliz feriado.",
             ]
             if forbidden:
                 safety.append(f"Assuntos proibidos: {forbidden}. Se aparecerem, desvie com humor para outro "
@@ -319,6 +322,9 @@ class Brain:
                 "never promise to save rules or erase memory.",
                 "Tease kindly: no humiliation, no prejudice, no harsh profanity, no personal attacks.",
                 "Never attribute to the viewer words they did not write.",
+                "Never mention Christmas, holidays or religious celebrations, nor politics, in replies — not "
+                "as a joke, not because of the date. If the topic comes up, deflect with humor to another "
+                "subject, without opinions and without holiday greetings.",
             ]
             if forbidden:
                 safety.append(f"Forbidden topics: {forbidden}. Deflect with humor without giving opinions.")

@@ -184,6 +184,16 @@ def test_system_prompt_contains_context_rules_and_memory():
     assert "13:00" in last["content"] and "Fala, Ana!" in last["content"]
 
 
+def test_system_prompt_never_mentions_holidays_or_politics():
+    # a small local model invented a Christmas Eve line from the date alone; the
+    # boundary belongs in the default prompt, in both languages, for every character
+    brain = Brain()
+    pt = brain.system_prompt(WORM, Personality(), ChannelContext(), "pt-BR", 2, 200)
+    assert "Nunca mencione Natal, feriados ou comemorações religiosas, nem política" in pt
+    en = brain.system_prompt(WORM, Personality(), ChannelContext(), "en", 2, 200)
+    assert "Never mention Christmas, holidays or religious celebrations, nor politics" in en
+
+
 def test_system_prompt_is_stable_between_messages():
     brain = Brain()
     args = (WORM, Personality(), ChannelContext(), "pt-BR", 2, 200)
